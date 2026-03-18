@@ -3,6 +3,8 @@ package com.zzyl.nursing.service;
 import java.util.List;
 import com.zzyl.nursing.domain.CheckIn;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.zzyl.nursing.dto.CheckInApplyDto;
+import com.zzyl.nursing.vo.CheckInDetailVo;
 
 /**
  * 入住Service接口
@@ -59,4 +61,17 @@ public interface ICheckInService extends IService<CheckIn>
      * @return 结果
      */
     public int deleteCheckInById(Long id);
+
+    /**
+     * 入住申请
+     * @param dto
+     */
+    void apply(CheckInApplyDto dto);
+
+    /**
+     * 查询入住详情
+     * @param id
+     * @return
+     */
+    CheckInDetailVo detail(Long id);
 }

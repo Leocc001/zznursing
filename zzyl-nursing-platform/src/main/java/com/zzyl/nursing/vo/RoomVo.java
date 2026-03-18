@@ -10,7 +10,7 @@ import java.util.List;
 @ApiModel("房间Vo")
 public class RoomVo {
 
-    @ApiModelProperty(value = "房间ID", required = true)
+    @ApiModelProperty(value = "房间ID主键", required = true)
     private Long id;
 
     @ApiModelProperty(value = "楼层名称", required = true)
