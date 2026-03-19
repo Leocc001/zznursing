@@ -2,9 +2,12 @@ package com.zzyl.nursing.service.impl;
 
 import java.util.Arrays;
 import java.util.List;
+
+import cn.hutool.core.util.ObjectUtil;
 import com.zzyl.common.utils.DateUtils;
 import com.zzyl.nursing.vo.NursingProjectVo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import com.zzyl.nursing.mapper.NursingProjectMapper;
 import com.zzyl.nursing.domain.NursingProject;
@@ -22,6 +25,10 @@ public class NursingProjectServiceImpl extends ServiceImpl<NursingProjectMapper,
 {
     @Autowired
     private NursingProjectMapper nursingProjectMapper;
+
+    @Autowired
+    private RedisTemplate<Object, Object> redisTemplate;
+    private static final String CACHE_KEY_NURSING_PROJECT = "nursingProject:all";
 
     /**
      * 查询护理项目
@@ -56,7 +63,17 @@ public class NursingProjectServiceImpl extends ServiceImpl<NursingProjectMapper,
     @Override
     public int insertNursingProject(NursingProject nursingProject)
     {
-        return save(nursingProject) ? 1 : 0;
+        boolean flag = save(nursingProject);
+        //删除缓存
+        deleteCache();
+        return flag ? 1 : 0;
+    }
+
+    /**
+     * 删除缓存
+     */
+    private void deleteCache() {
+        redisTemplate.delete(CACHE_KEY_NURSING_PROJECT);
     }
 
     /**
@@ -68,7 +85,10 @@ public class NursingProjectServiceImpl extends ServiceImpl<NursingProjectMapper,
     @Override
     public int updateNursingProject(NursingProject nursingProject)
     {
-        return updateById(nursingProject) ? 1 : 0;
+        boolean flag = updateById(nursingProject);
+        //删除缓存
+        deleteCache();
+        return flag ? 1 : 0;
     }
 
     /**
@@ -80,7 +100,10 @@ public class NursingProjectServiceImpl extends ServiceImpl<NursingProjectMapper,
     @Override
     public int deleteNursingProjectByIds(Long[] ids)
     {
-        return removeByIds(Arrays.asList(ids)) ? 1 : 0;
+        boolean flag = removeByIds(Arrays.asList(ids));
+        //删除缓存
+        deleteCache();
+        return flag ? 1 : 0;
     }
 
     /**
@@ -92,7 +115,10 @@ public class NursingProjectServiceImpl extends ServiceImpl<NursingProjectMapper,
     @Override
     public int deleteNursingProjectById(Long id)
     {
-        return removeById(id) ? 1 : 0;
+        boolean b = removeById(id);
+        //删除缓存
+        deleteCache();
+        return b ? 1 : 0;
     }
 
     /**
@@ -102,6 +128,17 @@ public class NursingProjectServiceImpl extends ServiceImpl<NursingProjectMapper,
      */
     @Override
     public List<NursingProjectVo> getAll() {
-        return nursingProjectMapper.getAll();
+        // 从缓存查询护理项目
+        List<NursingProjectVo> list =(List<NursingProjectVo>)redisTemplate.opsForValue().get(CACHE_KEY_NURSING_PROJECT);
+        //1. 如果查到直接返回
+        if (ObjectUtil.isNotEmpty( list)){
+            return list;
+        }
+        //2. 如果没有查到，则从数据库查询
+        list = nursingProjectMapper.getAll();
+
+        //3. 添加数据到Redis
+        redisTemplate.opsForValue().set(CACHE_KEY_NURSING_PROJECT, list);
+        return list;
     }
 }
